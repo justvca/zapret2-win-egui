@@ -50,8 +50,12 @@ const STATUS_DLL_INIT_FAILED: i32 = -1_073_741_502;
 
 fn is_dll_init_failed(status: &ExitStatus) -> bool {
     status.code() == Some(STATUS_DLL_INIT_FAILED)
-        || format!("{status:?}").to_ascii_lowercase().contains("c0000142")
-        || format!("{status}").to_ascii_lowercase().contains("c0000142")
+        || format!("{status:?}")
+            .to_ascii_lowercase()
+            .contains("c0000142")
+        || format!("{status}")
+            .to_ascii_lowercase()
+            .contains("c0000142")
 }
 
 /// State of the Windows service and the winws2 process.
@@ -67,6 +71,7 @@ pub struct StatusSnapshot {
 }
 
 impl StatusSnapshot {
+    #[allow(dead_code)]
     pub fn any_running(&self) -> bool {
         self.service_running || self.process_running
     }
@@ -294,6 +299,7 @@ pub fn any_service_running() -> bool {
 }
 
 /// Name of the service the GUI should start/stop, preferring the GUI service.
+#[allow(dead_code)]
 pub fn active_service_name() -> Option<&'static str> {
     let own = service_state_named(SERVICE_NAME);
     let legacy = service_state_named(LEGACY_SERVICE_NAME);
@@ -310,6 +316,7 @@ pub fn active_service_name() -> Option<&'static str> {
     }
 }
 
+#[allow(dead_code)]
 pub fn stop_active_service() -> Result<()> {
     match active_service_name() {
         Some(LEGACY_SERVICE_NAME) => stop_service_named(LEGACY_SERVICE_NAME),
@@ -317,6 +324,7 @@ pub fn stop_active_service() -> Result<()> {
     }
 }
 
+#[allow(dead_code)]
 pub fn start_active_service() -> Result<()> {
     match active_service_name() {
         Some(LEGACY_SERVICE_NAME) => start_service_named(LEGACY_SERVICE_NAME),
@@ -496,12 +504,10 @@ pub fn detect_active(
     // describes that copy's command line and must not overwrite the local
     // defaults.
     let own = registry_service(SERVICE_NAME).filter(|service| {
-        service_root(service)
-            .is_some_and(|root| same_installation_root(&root, &paths.root))
+        service_root(service).is_some_and(|root| same_installation_root(&root, &paths.root))
     });
     let legacy = registry_service(LEGACY_SERVICE_NAME).filter(|service| {
-        service_root(service)
-            .is_some_and(|root| same_installation_root(&root, &paths.root))
+        service_root(service).is_some_and(|root| same_installation_root(&root, &paths.root))
     });
 
     // A running service is the source of truth. When none is running but a
@@ -1228,11 +1234,7 @@ pub fn install(paths: &AppPaths, strategy: &Strategy, settings: &Settings) -> Re
 
     let _ = run_hidden(
         "sc.exe",
-        &[
-            "description",
-            SERVICE_NAME,
-            "Zapret DPI bypass software",
-        ],
+        &["description", SERVICE_NAME, "Zapret DPI bypass software"],
     );
 
     // Remember which strategy was installed, mirroring the official scripts.
@@ -1260,10 +1262,12 @@ pub fn install(paths: &AppPaths, strategy: &Strategy, settings: &Settings) -> Re
     )
 }
 
+#[allow(dead_code)]
 pub fn start_service() -> Result<()> {
     start_service_named(SERVICE_NAME)
 }
 
+#[allow(dead_code)]
 fn start_service_named(name: &str) -> Result<()> {
     if !is_elevated() {
         bail!("требуются права администратора");
@@ -1278,6 +1282,7 @@ fn start_service_named(name: &str) -> Result<()> {
     Ok(())
 }
 
+#[allow(dead_code)]
 pub fn stop_service() -> Result<()> {
     stop_service_named(SERVICE_NAME)
 }

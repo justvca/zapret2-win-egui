@@ -92,13 +92,9 @@ fn youtube_ws_fragments(settings: &Settings, lua_dir: &str) -> (String, String) 
     (options, profile)
 }
 
-/// Scans `strategies/` when it contains strategies, otherwise the program root.
-///
-/// The original Flowseal 2.0.0 archive keeps `general*.bat` next to the
-/// executable (together with the `service.bat` helper), while this project's
-/// preferred layout puts them into `strategies/`. Exactly one of the two is
-/// used: a non-empty `strategies/` folder wins, otherwise every `general*.bat`
-/// from the program root is read.
+/// Scans `general*.bat` files in the program root, following the Flowseal 2.0.0
+/// archive layout where they sit next to the executable (together with the
+/// `service.bat` helper).
 pub fn discover(paths: &AppPaths) -> Vec<Strategy> {
     let mut seen = HashSet::new();
     let mut result = Vec::new();
@@ -124,19 +120,6 @@ pub fn discover(paths: &AppPaths) -> Vec<Strategy> {
 
 /// Collects the `.bat` files to parse, following the Flowseal layout rules.
 fn strategy_files(paths: &AppPaths) -> Vec<PathBuf> {
-    if let Ok(entries) = std::fs::read_dir(&paths.strategies) {
-        let mut files = Vec::new();
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if is_bat_file(&path) && !is_service_bat(&path) {
-                files.push(path);
-            }
-        }
-        if !files.is_empty() {
-            return files;
-        }
-    }
-
     // Flowseal 2.0.0 archive: only `general*.bat` files in the program root,
     // never `service.bat` or other helper scripts.
     let mut files = Vec::new();
@@ -552,23 +535,6 @@ start "zapret: test" /min "C:\zapret\bin\winws2.exe" --wf-tcp-out=80,443 ^
     }
 
     #[test]
-    fn prefers_non_empty_strategies_folder() {
-        let dir = tempfile::tempdir().unwrap();
-        let paths = AppPaths::from_root(dir.path());
-
-        std::fs::create_dir_all(&paths.strategies).unwrap();
-        write_bat(&paths.strategies.join("general.bat"));
-        write_bat(&paths.strategies.join("custom.bat"));
-        write_bat(&paths.strategies.join("service.bat"));
-        // Root files must be ignored while `strategies/` has strategies.
-        write_bat(&dir.path().join("general (ROOT).bat"));
-
-        let found = discover(&paths);
-        let ids: Vec<&str> = found.iter().map(|strategy| strategy.id.as_str()).collect();
-        assert_eq!(ids, vec!["general", "custom"]);
-    }
-
-    #[test]
     fn falls_back_to_general_bats_in_program_root() {
         let dir = tempfile::tempdir().unwrap();
         let paths = AppPaths::from_root(dir.path());
@@ -584,19 +550,6 @@ start "zapret: test" /min "C:\zapret\bin\winws2.exe" --wf-tcp-out=80,443 ^
         assert!(found
             .iter()
             .all(|strategy| strategy.path.parent() == Some(dir.path())));
-    }
-
-    #[test]
-    fn empty_strategies_folder_falls_back_to_root() {
-        let dir = tempfile::tempdir().unwrap();
-        let paths = AppPaths::from_root(dir.path());
-
-        std::fs::create_dir_all(&paths.strategies).unwrap();
-        write_bat(&dir.path().join("general.bat"));
-
-        let found = discover(&paths);
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].id, "general");
     }
 
     #[test]

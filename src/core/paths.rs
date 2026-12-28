@@ -13,7 +13,6 @@ pub struct AppPaths {
     pub lists: PathBuf,
     pub lua: PathBuf,
     pub utils: PathBuf,
-    pub strategies: PathBuf,
     pub settings_file: PathBuf,
     pub test_results_file: PathBuf,
 }
@@ -61,7 +60,6 @@ impl AppPaths {
             lists: root.join("lists"),
             lua: root.join("lua"),
             utils: root.join("utils"),
-            strategies: root.join("strategies"),
             settings_file: gui_data.join("settings.json"),
             test_results_file: gui_data.join("last_test_results.json"),
             root,

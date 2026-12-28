@@ -1,8 +1,8 @@
 //! Single-instance protection.
 //!
-//! The application lives in the system tray, so a second copy is easy to start
-//! by accident. A named mutex guards the process: the first copy owns it, every
-//! later copy restores the existing window and exits.
+//! A second copy is easy to start by accident. A named mutex guards the
+//! process: the first copy owns it, every later copy restores the existing
+//! window and exits.
 //!
 //! The mutex uses the `Local\` namespace on purpose. `Global\` objects require
 //! `SeCreateGlobalPrivilege`, which an ordinary (not yet elevated) launch does
@@ -24,7 +24,7 @@ pub const WINDOW_TITLE: &str = "Zapret 2 GUI";
 
 const MUTEX_NAME: &str = "Local\\Zapret2GuiSingleInstanceMutex";
 const MESSAGE_TITLE: &str = "Zapret 2 GUI";
-const MESSAGE_TEXT: &str = "Программа уже запущена и работает в фоновом режиме (системный трей).";
+const MESSAGE_TEXT: &str = "Программа уже запущена — открыто окно работающего экземпляра.";
 
 /// How long to wait for the first instance to create its window when both
 /// copies are started almost simultaneously.
@@ -41,8 +41,8 @@ impl SingleInstance {
     /// Creates the mutex or brings the already running copy to the foreground
     /// and exits the current process.
     ///
-    /// Must be called at the very start of `main`, before the window and tray
-    /// are created.
+    /// Must be called at the very start of `main`, before the window is
+    /// created.
     pub fn acquire() -> Self {
         let (handle, already_running) = create_mutex();
         if handle.is_null() {
@@ -53,8 +53,8 @@ impl SingleInstance {
 
         if already_running {
             unsafe { CloseHandle(handle) };
-            // Restore the running copy (including one hidden in the tray) and
-            // tell the user why this second process is about to exit.
+            // Restore the running copy and tell the user why this second
+            // process is about to exit.
             activate_existing_window();
             show_already_running_message();
             std::process::exit(0);
@@ -104,8 +104,7 @@ fn create_mutex() -> (HANDLE, bool) {
     (handle, already_running)
 }
 
-/// Finds the main window (including one hidden in the tray), restores it and
-/// brings it to the foreground.
+/// Finds the main window, restores it and brings it to the foreground.
 fn activate_existing_window() -> bool {
     let title = wide(WINDOW_TITLE);
 
@@ -116,7 +115,7 @@ fn activate_existing_window() -> bool {
                 ShowWindow(hwnd, SW_RESTORE);
                 BringWindowToTop(hwnd);
                 SetForegroundWindow(hwnd);
-                // Nudges the tao message loop so it starts dispatching again.
+                // Nudges the window message loop so it starts dispatching again.
                 PostMessageW(hwnd, WM_NULL, 0, 0);
             }
             return true;

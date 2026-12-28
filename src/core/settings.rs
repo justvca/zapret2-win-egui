@@ -121,6 +121,7 @@ impl IpsetMode {
         }
     }
 
+    #[allow(dead_code)]
     pub fn description(self) -> &'static str {
         match self {
             Self::Loaded => "Использовать lists/ipset-all.txt",
@@ -153,8 +154,8 @@ pub struct Settings {
     pub discord_fake: Option<String>,
     /// Last applied game fake (file name inside `bin/`).
     pub game_fake: Option<String>,
-    /// What the window close button does. `Some(true)` hides to the tray,
-    /// `Some(false)` quits immediately, `None` asks every time.
+    /// Legacy close-button preference kept for settings deserialization
+    /// compatibility. The GUI ignores it and always exits on close.
     pub close_to_tray: Option<bool>,
 }
 
@@ -421,7 +422,10 @@ mod tests {
             "mode=ws-disorder2\n",
         )
         .unwrap();
-        assert_eq!(Settings::load(&paths).youtube_ws, YoutubeWsMode::WsDisorder2);
+        assert_eq!(
+            Settings::load(&paths).youtube_ws,
+            YoutubeWsMode::WsDisorder2
+        );
 
         std::fs::write(paths.utils.join("youtube_ws.enabled"), "mode=ws-fake\n").unwrap();
         assert_eq!(Settings::load(&paths).youtube_ws, YoutubeWsMode::WsFake);

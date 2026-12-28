@@ -7,7 +7,11 @@ description = "Lightweight Windows GUI for the zapret 2 DPI bypass engine"
 license = "MIT"
 
 [dependencies]
-dioxus = { version = "0.7.3", features = ["desktop"] }
+eframe = { version = "0.38", default-features = false, features = [
+    "default_fonts",
+    "glow",
+] }
+egui = "0.38"
 tokio = { version = "1", features = [
     "rt-multi-thread",
     "macros",
@@ -35,7 +39,6 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 anyhow = "1"
-tray-icon = "0.21"
 
 [build-dependencies]
 winres = "0.1"

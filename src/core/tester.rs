@@ -1,8 +1,10 @@
 use std::cmp::Ordering;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
 use super::dpi;
@@ -207,13 +209,26 @@ impl Drop for ProcessGuard {
     }
 }
 
+/// Maximum time to wait for one target's HTTP check during a strategy test.
+const TARGET_HTTP_TIMEOUT: Duration = Duration::from_secs(2);
+/// Hard cap for the system `ping.exe`, matching the HTTP timeout so a blocked
+/// host never delays a target check longer than `TARGET_HTTP_TIMEOUT`.
+const TARGET_PING_TIMEOUT: Duration = Duration::from_secs(2);
+/// Maximum number of targets checked concurrently within one strategy.
+const MAX_CONCURRENT_TARGETS: usize = 16;
+/// Stop testing a strategy once this many targets fail in a row with no success.
+const FAIL_FAST_CONSECUTIVE_FAILURES: usize = 3;
+
 /// Starts a strategy, checks every target and always stops winws2 afterwards.
+/// `on_progress` is called with the number of completed targets after each
+/// individual target check finishes.
 pub async fn test_strategy(
     paths: &AppPaths,
     strategy: &Strategy,
     settings: &Settings,
     targets: &[Target],
     timeout: Duration,
+    mut on_progress: impl FnMut(usize),
 ) -> StrategyReport {
     let mut report = StrategyReport {
         strategy_id: strategy.id.clone(),
@@ -255,8 +270,10 @@ pub async fn test_strategy(
         return report;
     }
 
+    let request_timeout = timeout.min(TARGET_HTTP_TIMEOUT);
+    let ping_timeout_ms = timeout.as_millis().min(TARGET_PING_TIMEOUT.as_millis()) as u32;
     let client = match reqwest::Client::builder()
-        .timeout(timeout)
+        .timeout(request_timeout)
         .user_agent("zapret2-gui/0.1")
         .build()
     {
@@ -267,17 +284,38 @@ pub async fn test_strategy(
         }
     };
 
+    let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT_TARGETS));
     let mut set = JoinSet::new();
     for target in targets {
         let client = client.clone();
         let target = target.clone();
-        let ping_timeout = timeout.as_millis().min(5000) as u32;
-        set.spawn(async move { run_target(client, target, ping_timeout).await });
+        let semaphore = semaphore.clone();
+        set.spawn(async move {
+            let _permit = semaphore.acquire_owned().await.ok()?;
+            Some(run_target(client, target, ping_timeout_ms).await)
+        });
     }
 
+    let mut consecutive_failures = 0usize;
+    let mut any_success = false;
+    let mut completed = 0usize;
     while let Some(joined) = set.join_next().await {
-        if let Ok(result) = joined {
-            report.targets.push(result);
+        let Ok(Some(result)) = joined else {
+            continue;
+        };
+        if result.ok {
+            any_success = true;
+            consecutive_failures = 0;
+        } else {
+            consecutive_failures += 1;
+        }
+        report.targets.push(result);
+        completed += 1;
+        on_progress(completed);
+        if !any_success && consecutive_failures >= FAIL_FAST_CONSECUTIVE_FAILURES {
+            // The strategy fails every target right away: skip the rest.
+            set.abort_all();
+            break;
         }
     }
     report.targets.sort_by_key(|result| {
@@ -355,17 +393,23 @@ struct PingOutcome {
 }
 
 /// Measures the pure ICMP round-trip time with the system `ping.exe`
-/// (same approach as zapret.ps1), hiding the console window.
+/// (same approach as zapret.ps1), hiding the console window. The command is
+/// capped twice: `-w` tells `ping.exe` itself to wait at most two seconds, and
+/// `tokio::time::timeout` kills it if it still hangs during name resolution.
 async fn icmp_ping(host: &str, ping_timeout_ms: u32) -> PingOutcome {
-    let output = tokio::process::Command::new("ping.exe")
-        .args(["-n", "1", "-w", &ping_timeout_ms.to_string(), host])
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .await;
+    let output = tokio::time::timeout(
+        TARGET_PING_TIMEOUT,
+        tokio::process::Command::new("ping.exe")
+            .args(["-n", "1", "-w", &ping_timeout_ms.to_string(), host])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await;
 
     match output {
-        Ok(output) if output.status.success() => match parse_icmp_time(&output.stdout) {
+        Ok(Ok(output)) if output.status.success() => match parse_icmp_time(&output.stdout) {
             Some(latency_ms) => PingOutcome {
                 ok: true,
                 latency_ms: Some(latency_ms),
@@ -377,12 +421,12 @@ async fn icmp_ping(host: &str, ping_timeout_ms: u32) -> PingOutcome {
                 detail: "ping ответ".to_string(),
             },
         },
-        Ok(_) => PingOutcome {
+        Ok(Ok(_)) | Err(_) => PingOutcome {
             ok: false,
             latency_ms: None,
             detail: "ping таймаут".to_string(),
         },
-        Err(err) => PingOutcome {
+        Ok(Err(err)) => PingOutcome {
             ok: false,
             latency_ms: None,
             detail: shorten(&err.to_string()),
@@ -505,8 +549,14 @@ mod tests {
 
     #[test]
     fn parses_icmp_reply_time_in_any_language() {
-        assert_eq!(parse_icmp_time(b"Reply from 1.1.1.1: bytes=32 time=12ms TTL=57"), Some(12));
-        assert_eq!(parse_icmp_time(b"Reply from 1.1.1.1: bytes=32 time<1ms TTL=57"), Some(1));
+        assert_eq!(
+            parse_icmp_time(b"Reply from 1.1.1.1: bytes=32 time=12ms TTL=57"),
+            Some(12)
+        );
+        assert_eq!(
+            parse_icmp_time(b"Reply from 1.1.1.1: bytes=32 time<1ms TTL=57"),
+            Some(1)
+        );
         // Russian Windows: OEM-encoded "время=7мс" (digits and '=' stay ASCII).
         assert_eq!(
             parse_icmp_time(b"\x8e\xe2\xe2\xe5\xe2: \xe7\xe8\xf1\xeb\xee \xe1\xe0\xe9\xf2=32 \xe2\xf0\xe5\xec\xff=7\xac\xe1 TTL=57"),

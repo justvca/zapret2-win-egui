@@ -1,6 +1,6 @@
 //! Procedurally generated application icon.
 //!
-//! Both the window/tray icon and the `icon.ico` embedded into the executable
+//! Both the window icon and the `icon.ico` embedded into the executable
 //! (see `build.rs`) are produced from this module, so the project never depends
 //! on external image assets. The artwork is a rounded shield with a bold `Z`
 //! rendered in the accent gradient used by the UI.
@@ -46,7 +46,7 @@ fn sample(x: f32, y: f32) -> Option<[u8; 4]> {
     }
 
     let mut color = gradient(y);
-    // Inner border keeps the 16 px tray icon readable on dark taskbars.
+    // Inner border keeps the 16 px application icon readable on dark taskbars.
     if !eroded(x, y) {
         color = mix(color, [242.0, 245.0, 255.0], 0.42);
     }
@@ -149,7 +149,7 @@ const Z: [(f32, f32); 12] = [
 ];
 
 fn inside_z(x: f32, y: f32) -> bool {
-    // Many game/tray icons place the letter slightly above the geometric
+    // Many application icons place the letter slightly above the geometric
     // centre; the offset makes it look balanced inside the shield.
     let x = x;
     let y = y + 0.012;

@@ -4,6 +4,7 @@
 //! synchronous functions so that the UI can call them from small async tasks.
 
 pub mod assets;
+pub mod autostart;
 pub mod diagnostics;
 pub mod dpi;
 pub mod paths;
