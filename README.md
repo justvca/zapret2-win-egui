@@ -1,5 +1,24 @@
 # Zapret 2 GUI для Windows
 
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/0dd484ad-a26b-46f8-a20e-aafa0daa5522" alt="Главное окно Zapret 2 GUI" width="820">
+</p>
+
+<details>
+<summary>Ещё скриншоты (Настройки и Тесты и диагностика)</summary>
+<br>
+<table>
+  <tr>
+    <td align="center"><strong>Настройки</strong></td>
+    <td align="center"><strong>Тесты и диагностика</strong></td>
+  </tr>
+  <tr>
+    <td><img src="https://github.com/user-attachments/assets/19c1cb95-8b36-41ae-9af3-3b3190898ff1" alt="Настройки Zapret 2 GUI"></td>
+    <td><img src="https://github.com/user-attachments/assets/374dc3a0-16de-437f-917b-998b559569e5" alt="Тесты и диагностика Zapret 2 GUI"></td>
+  </tr>
+</table>
+</details>
+
 Нативный графический клиент на **Rust + egui/eframe** для управления **Zapret 2** (`winws2.exe`) и пресетами **Flowseal 2.0.0** на Windows. Приложение работает поверх оригинального дистрибутива Flowseal: использует его `bin/`, `lists/`, `lua/`, `utils/` и файлы стратегий `general*.bat`, но избавляет от необходимости вручную запускать `.bat`-скрипты и редактировать служебные файлы.
 
 ## Установка
