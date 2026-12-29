@@ -1,6 +1,23 @@
 # Zapret 2 GUI для Windows
 
-<img width="1110" height="778" alt="Снимок экрана_20261229_124712" src="https://github.com/user-attachments/assets/acba10f2-00c9-4b4f-b3a0-474d0bb3b0ee" />
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/62e7efc0-018b-4e98-b28a-cf214cee0fdb" alt="Главное окно Zapret 2 GUI" width="820">
+</p>
+
+<details>
+<summary>Ещё скриншоты (Настройки и Тесты и диагностика)</summary>
+<br>
+<table>
+  <tr>
+    <td align="center"><strong>Настройки</strong></td>
+    <td align="center"><strong>Тесты и диагностика</strong></td>
+  </tr>
+  <tr>
+    <td><img src="https://github.com/user-attachments/assets/7c42debe-b3ee-4a69-b957-8e33692bfd46" alt="Настройки Zapret 2 GUI"></td>
+    <td><img src="https://github.com/user-attachments/assets/ad61d3f2-0f66-4ab0-83c5-57cb3bbe1a16" alt="Тесты и диагностика Zapret 2 GUI"></td>
+  </tr>
+</table>
+</details>
 
 Нативный графический клиент на **Rust + egui/eframe** для управления **Zapret 2** (`winws2.exe`) и пресетами **Flowseal 2.0.0** на Windows. Приложение работает поверх оригинального дистрибутива Flowseal: использует его `bin/`, `lists/`, `lua/`, `utils/` и файлы стратегий `general*.bat`, но избавляет от необходимости вручную запускать `.bat`-скрипты и редактировать служебные файлы.
 
