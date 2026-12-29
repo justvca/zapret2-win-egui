@@ -975,7 +975,7 @@ async fn run_strategy_test(
                 abort_test_with_error(
                     &shared,
                     &ctx,
-                    "Suite DPI-checkers пуст или недоступен".to_string(),
+                    tester::DPI_TARGETS_ERROR.to_string(),
                 );
                 return;
             }
@@ -983,7 +983,7 @@ async fn run_strategy_test(
                 abort_test_with_error(
                     &shared,
                     &ctx,
-                    format!("Не удалось загрузить suite DPI-checkers: {err}"),
+                    format!("{}: {err}", tester::DPI_TARGETS_ERROR),
                 );
                 return;
             }

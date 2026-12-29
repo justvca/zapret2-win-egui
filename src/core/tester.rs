@@ -209,6 +209,21 @@ impl Drop for ProcessGuard {
     }
 }
 
+/// User-facing error when the DPI-checkers suite has no targets. Without this
+/// guard every strategy would run against zero targets and could look green.
+pub const DPI_TARGETS_ERROR: &str =
+    "Не удалось загрузить цели для DPI Checker (проверьте доступ к hyperion-cs.github.io)";
+
+/// Rejects an empty DPI-checker target list before any strategy or winws2.exe
+/// is started.
+pub fn validate_dpi_targets(dpi_targets: &[dpi::SuiteEntry]) -> Result<(), String> {
+    if dpi_targets.is_empty() {
+        Err(DPI_TARGETS_ERROR.to_string())
+    } else {
+        Ok(())
+    }
+}
+
 /// Maximum time to wait for one target's HTTP check during a strategy test.
 const TARGET_HTTP_TIMEOUT: Duration = Duration::from_secs(2);
 /// Hard cap for the system `ping.exe`, matching the HTTP timeout so a blocked
@@ -349,6 +364,11 @@ pub async fn test_dpi_strategy(
     timeout: Duration,
 ) -> dpi::DpiReport {
     let mut report = dpi::DpiReport::new(strategy.id.clone(), strategy.name.clone());
+
+    if let Err(error) = validate_dpi_targets(suite) {
+        report.error = Some(error);
+        return report;
+    }
 
     if service::any_service_running() {
         report.error = Some(
@@ -563,6 +583,43 @@ mod tests {
             Some(7)
         );
         assert_eq!(parse_icmp_time(b"Request timed out."), None);
+    }
+
+    #[test]
+    fn rejects_empty_dpi_target_list() {
+        assert_eq!(
+            validate_dpi_targets(&[]),
+            Err(DPI_TARGETS_ERROR.to_string())
+        );
+        let target = dpi::SuiteEntry {
+            id: "A".to_string(),
+            provider: "provider".to_string(),
+            country: "DE".to_string(),
+            host: "example.com".to_string(),
+        };
+        assert_eq!(validate_dpi_targets(&[target]), Ok(()));
+    }
+
+    #[tokio::test]
+    async fn dpi_strategy_does_not_launch_without_targets() {
+        let dir = tempfile::tempdir().unwrap();
+        let bat = dir.path().join("general.bat");
+        std::fs::write(&bat, "@echo off\r\nbin\\winws2.exe --wf-tcp=80\r\n").unwrap();
+        let strategy = crate::core::strategies::parse_file(&bat).unwrap();
+        let paths = AppPaths::from_root(dir.path());
+
+        let report = test_dpi_strategy(
+            &paths,
+            &strategy,
+            &Settings::default(),
+            &[],
+            Duration::from_secs(1),
+        )
+        .await;
+
+        assert!(!report.launched);
+        assert!(report.targets.is_empty());
+        assert_eq!(report.error.as_deref(), Some(DPI_TARGETS_ERROR));
     }
 
     #[test]

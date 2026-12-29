@@ -255,24 +255,6 @@ fn sidebar(ui: &mut Ui, st: &mut UiState) {
             }
 
             ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                // Bottom caption: Ресурсы Flowseal 2.0.0
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    ui.label(RichText::new("Ресурсы").size(10.5).color(style::MUTED_DIM));
-                    let link = ui.link(RichText::new("Flowseal").size(10.5).color(style::ACCENT));
-                    if link
-                        .on_hover_text("Открыть репозиторий Flowseal на GitHub")
-                        .clicked()
-                    {
-                        if let Err(err) =
-                            service::open_url("https://github.com/Flowseal/zapret-discord-youtube")
-                        {
-                            st.show_toast(ToastKind::Error, err.to_string());
-                        }
-                    }
-                    ui.label(RichText::new("2.0.0").size(10.5).color(style::MUTED_DIM));
-                });
-                ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     let elevated = st.status.elevated;
                     style::status_dot(
