@@ -4,7 +4,6 @@
 //! synchronous functions so that the UI can call them from small async tasks.
 
 pub mod assets;
-pub mod autostart;
 pub mod diagnostics;
 pub mod dpi;
 pub mod paths;
@@ -13,5 +12,6 @@ pub mod settings;
 pub mod strategies;
 pub mod targets;
 pub mod tester;
+pub mod updater;
 
 pub use paths::AppPaths;

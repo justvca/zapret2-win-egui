@@ -45,12 +45,13 @@ pub fn launch(single_instance: SingleInstance) {
 
     let options = NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(single_instance::WINDOW_TITLE)
-            .with_inner_size([980.0, 650.0])
-            .with_min_inner_size([840.0, 560.0])
+            .with_title("Zapret 2 GUI")
+            .with_inner_size([980.0, 620.0])
+            .with_min_inner_size([980.0, 620.0])
+            .with_max_inner_size([980.0, 620.0])
             .with_resizable(false)
             .with_maximize_button(false)
-            .with_decorations(false)
+            .with_decorations(true)
             .with_transparent(false)
             .with_icon(Arc::new(icon))
             .with_app_id("zapret2-gui"),

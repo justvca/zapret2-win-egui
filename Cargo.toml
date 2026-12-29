@@ -1,6 +1,6 @@
 [package]
 name = "zapret2-gui"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2021"
 rust-version = "1.83"
 description = "Lightweight Windows GUI for the zapret 2 DPI bypass engine"

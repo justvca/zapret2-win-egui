@@ -298,6 +298,42 @@ pub fn small_hint(ui: &mut Ui, text: &str) {
     ui.add(egui::Label::new(RichText::new(text).size(9.5).color(MUTED_DIM)).wrap());
 }
 
+/// Compact tooltip used by the maintenance action buttons.
+pub fn hint_tooltip(response: Response, text: &str) -> Response {
+    let mut tooltip = egui::Tooltip::for_enabled(&response);
+    let popup = tooltip.popup.frame(
+        Frame::new()
+            .fill(CARD)
+            .stroke(Stroke::new(1.0, BORDER_STRONG))
+            .corner_radius(CornerRadius::same(8))
+            .inner_margin(Margin::symmetric(8, 6)),
+    );
+    tooltip.popup = popup.width(260.0);
+    tooltip.show(|ui| {
+        ui.set_max_width(260.0);
+        ui.spacing_mut().item_spacing = Vec2::new(5.0, 3.0);
+        ui.add(egui::Label::new(RichText::new(text).size(11.5).color(TEXT)).wrap());
+    });
+    response
+}
+
+/// Round status marker used inside toast notifications (16 px diameter).
+pub fn toast_status_icon(ui: &mut Ui, mark: &str, tone: Tone) {
+    let (fg, bg, border) = tone.colors();
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let center = rect.center();
+        ui.painter().circle_filled(center, 8.0, bg);
+        ui.painter()
+            .circle_stroke(center, 8.0, Stroke::new(1.0, border));
+        let galley = ui
+            .painter()
+            .layout_no_wrap(mark.to_string(), FontId::proportional(9.5), fg);
+        ui.painter()
+            .galley(center - galley.size() * 0.5, galley, fg);
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     Neutral,

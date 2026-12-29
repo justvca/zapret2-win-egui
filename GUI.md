@@ -49,10 +49,8 @@ process immediately.
   `Журнал событий` event log.
 - **Settings (Настройки)** – compact sections for `Game Filter` (`Выкл`,
   `TCP + UDP`, `TCP`, `UDP`, standard ports `1024-65535`), `Фильтр IPSet`
-  (`Список`, `Выкл`, `Все IP`), `YouTube WS`, per-user Windows autostart
-  (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`), and active fake
-  replacement (`ACTIVE_DISCORD_UDP.bin` / `ACTIVE_GAME_UDP.bin`) with
-  `Обновить`.
+  (`Список`, `Выкл`, `Все IP`), `YouTube WS`, and active fake replacement
+  (`ACTIVE_DISCORD_UDP.bin` / `ACTIVE_GAME_UDP.bin`) with `Обновить`.
 - **Tests & Diagnostics (Тесты и диагностика)** – maintenance actions (update
   lists/hosts, diagnostics with expand/collapse checks, TCP timestamps,
   Discord cache cleanup, stop conflicting services) and the accelerated

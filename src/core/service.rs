@@ -1248,7 +1248,7 @@ pub fn install(paths: &AppPaths, strategy: &Strategy, settings: &Settings) -> Re
         let state = service_state();
         if state.running {
             return Ok(format!(
-                "служба {SERVICE_NAME} установлена и запущена: {}",
+                "Служба {SERVICE_NAME} установлена и запущена: {}",
                 strategy.name
             ));
         }
@@ -1496,13 +1496,12 @@ pub fn open_path(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Opens an external URL in the default browser. `rundll32` uses the shell
-/// association without spawning a visible console window.
+/// Opens an external URL in the default browser through the shell
+/// `start` command without spawning a visible console window.
 pub fn open_url(url: &str) -> Result<()> {
-    let mut command = Command::new("rundll32.exe");
+    let mut command = Command::new("cmd");
     command
-        .arg("url.dll,FileProtocolHandler")
-        .arg(url)
+        .args(["/C", "start", "", url])
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .with_context(|| format!("не удалось открыть {url}"))?;

@@ -6,11 +6,12 @@ use eframe::egui;
 use egui::Context;
 
 use crate::core::{
-    assets, autostart, diagnostics, dpi, service,
+    assets, diagnostics, dpi, service,
     settings::{IpsetMode, Settings},
     strategies::Strategy,
     targets,
     tester::{self, StrategyReport},
+    updater::{self, UpdateInfo},
     AppPaths,
 };
 use crate::single_instance::SingleInstance;
@@ -18,7 +19,7 @@ use crate::single_instance::SingleInstance;
 use super::style;
 use super::views;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tab {
     Dashboard,
     Settings,
@@ -149,12 +150,11 @@ pub struct UiState {
     pub update_busy: bool,
     pub hosts_busy: bool,
     pub service_busy: bool,
-    pub autostart_enabled: bool,
-    pub autostart_busy: bool,
     pub tester: TestState,
     pub details: Option<DetailsModal>,
     pub test_only_selected: bool,
     pub test_kind: TestKind,
+    pub update: Option<UpdateInfo>,
 }
 
 impl UiState {
@@ -246,7 +246,6 @@ pub enum Action {
     FixTimestamps,
     ClearDiscordCache,
     StopConflicts,
-    SetAutostart(bool),
 }
 
 pub struct App {
@@ -272,7 +271,6 @@ impl App {
 
         let strategies = crate::core::strategies::discover(&paths);
         let status = service::snapshot();
-        let autostart_enabled = autostart::is_enabled();
         let ipset = assets::ipset_mode(&paths);
         let fakes = assets::list_fakes(&paths);
         let discord_fake = assets::current_fake(&paths, assets::FakeKind::Discord);
@@ -299,12 +297,11 @@ impl App {
             update_busy: false,
             hosts_busy: false,
             service_busy: false,
-            autostart_enabled,
-            autostart_busy: false,
             tester,
             details: None,
             test_only_selected: false,
             test_kind: TestKind::Standard,
+            update: None,
         }));
 
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -327,6 +324,16 @@ impl App {
         let status_paths = app.paths.clone();
         app.runtime.spawn(async move {
             status_loop(status_state, status_ctx, status_paths).await;
+        });
+
+        // Silent one-shot update check off the UI thread.
+        let update_state = app.state.clone();
+        let update_ctx = app.ctx.clone();
+        app.runtime.spawn(async move {
+            if let Some(update) = updater::check_latest().await {
+                lock_state(&update_state).update = Some(update);
+                update_ctx.request_repaint();
+            }
         });
 
         app
@@ -366,50 +373,7 @@ impl App {
             Action::FixTimestamps => self.spawn_fix_timestamps(ctx),
             Action::ClearDiscordCache => self.spawn_clear_discord_cache(ctx),
             Action::StopConflicts => self.spawn_stop_conflicts(ctx),
-            Action::SetAutostart(enabled) => self.spawn_set_autostart(ctx, enabled),
         }
-    }
-
-    fn spawn_set_autostart(&mut self, ctx: &Context, enabled: bool) {
-        {
-            let mut st = lock_state(&self.state);
-            if st.autostart_busy {
-                return;
-            }
-            st.autostart_busy = true;
-        }
-        let state = self.state.clone();
-        let ctx = ctx.clone();
-        self.runtime.spawn(async move {
-            let result = tokio::task::spawn_blocking(move || autostart::set_enabled(enabled)).await;
-            {
-                let mut st = lock_state(&state);
-                match result {
-                    Ok(Ok(())) => {
-                        st.autostart_enabled = enabled;
-                        let message = if enabled {
-                            "Автозапуск включён"
-                        } else {
-                            "Автозапуск выключен"
-                        };
-                        st.add_log(message);
-                        st.show_toast(ToastKind::Ok, message);
-                    }
-                    Ok(Err(err)) => {
-                        let message = format!("Не удалось изменить автозапуск: {err}");
-                        st.add_log(message.clone());
-                        st.show_toast(ToastKind::Error, message);
-                    }
-                    Err(err) => {
-                        let message = format!("Задача изменения автозапуска: {err}");
-                        st.add_log(message.clone());
-                        st.show_toast(ToastKind::Error, message);
-                    }
-                }
-                st.autostart_busy = false;
-            }
-            ctx.request_repaint();
-        });
     }
 
     fn spawn_install_service(&mut self, ctx: &Context) {
@@ -789,18 +753,14 @@ async fn status_loop(state: SharedState, ctx: Context, paths: AppPaths) {
             let detected =
                 service::detect_active(&paths_probe, &strategies, snapshot.process_running);
             let fallback_ipset = assets::ipset_mode(&paths_probe);
-            let autostart = autostart::is_enabled();
-            (snapshot, detected, fallback_ipset, autostart)
+            (snapshot, detected, fallback_ipset)
         })
         .await;
 
-        if let Ok((snapshot, detected, fallback_ipset, autostart)) = probe {
+        if let Ok((snapshot, detected, fallback_ipset)) = probe {
             let mut st = lock_state(&state);
             let process_running = snapshot.process_running;
             st.status = snapshot;
-            if !st.autostart_busy {
-                st.autostart_enabled = autostart;
-            }
 
             // Pause the service -> UI synchronization for the whole test run
             // instead of following the temporary process. The final strategy
