@@ -1,7 +1,7 @@
 # Zapret 2 GUI для Windows
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/0dd484ad-a26b-46f8-a20e-aafa0daa5522" alt="Главное окно Zapret 2 GUI" width="820">
+  <img src="https://github.com/user-attachments/assets/b275bf4b-369f-4a70-8792-e131a38d3dfa" alt="Главное окно Zapret 2 GUI" width="820">
 </p>
 
 <details>
@@ -13,8 +13,8 @@
     <td align="center"><strong>Тесты и диагностика</strong></td>
   </tr>
   <tr>
-    <td><img src="https://github.com/user-attachments/assets/19c1cb95-8b36-41ae-9af3-3b3190898ff1" alt="Настройки Zapret 2 GUI"></td>
-    <td><img src="https://github.com/user-attachments/assets/374dc3a0-16de-437f-917b-998b559569e5" alt="Тесты и диагностика Zapret 2 GUI"></td>
+    <td><img src="https://github.com/user-attachments/assets/dea1d4b8-d838-4b57-b972-cb56f696c6e1" alt="Настройки Zapret 2 GUI"></td>
+    <td><img src="https://github.com/user-attachments/assets/bcc40b02-8469-42e2-8214-6255252535f5" alt="Тесты и диагностика Zapret 2 GUI"></td>
   </tr>
 </table>
 </details>
